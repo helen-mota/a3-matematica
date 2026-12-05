@@ -27,7 +27,7 @@ def carregar_dados(pasta='dados'):
     if faltantes:
         raise FileNotFoundError(f"Arquivos oficiais ausentes em {pasta}: {', '.join(faltantes)}. Execute o gerador oficial com a semente {SEMENTE}.")
     # IDs são textos, preservando zeros à esquerda e evitando comparação numérica.
-    dados = {chave: pd.read_csv(pasta / nome, dtype={col: 'string' for col in ('id_conta', 'conta_origem', 'conta_destino', 'id_dispositivo', 'flag_seguranca_hex')}) for chave, nome in ARQUIVOS.items()}
+    dados = {chave: pd.read_csv(pasta / nome, dtype={col: 'string' for col in ('id_conta', 'id_conta_origem', 'id_conta_destino', 'id_device', 'flag_seguranca_hex')}) for chave, nome in ARQUIVOS.items()}
     # Confira se os arquivos têm as colunas necessárias antes de analisar.
     # Adaptamos os nomes oficiais do gerador aos nomes usados nas análises.
     dados['contas'] = dados['contas'].rename(columns={'limite_operacional': 'limite_diario'})
