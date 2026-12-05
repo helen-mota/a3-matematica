@@ -1,3 +1,4 @@
+# Testes com exemplos pequenos para conferir os cálculos.
 import pandas as pd
 from fintech import auditar_sessoes, auditar_cadastro, estatisticas, estatisticas_por_canal, auditar_grafo, dispositivos_em_transacoes
 
