@@ -78,7 +78,7 @@ O gerador grava os CSVs na pasta em que o comando é executado e pode substituir
 
 ## Como o trabalho foi dividido
 
-### 1. Segurança e dispositivos
+### Etapa 1: Auditoria de Baixo Nível e Conjuntos (Álgebra Booleana)
 
 Cada registro de segurança tem um valor hexadecimal. Usamos a máscara `0x0F` para ficar com os quatro bits finais e comparamos esse resultado com `0x0A` usando XOR. Quando o resultado é zero, os quatro bits coincidem com o padrão; quando é maior que zero, existe alguma diferença.
 
@@ -89,7 +89,7 @@ Também verificamos se um aparelho está ligado a mais de uma conta. O professor
 
 A segunda análise mostra uma associação nas transações. Ela não é um registro de login e não prova fraude. Como o próprio gerador distribui os aparelhos aleatoriamente entre as transações, esse resultado precisa ser interpretado com cuidado.
 
-### 2. Cadastro e conjuntos
+### Etapa 2: Integridade Cadastral e Álgebra Relacional (Joins)
 
 Comparamos as transações com o cadastro das contas de origem:
 
@@ -100,7 +100,7 @@ Depois, verificamos se a origem **ou o destino** está fora do cadastro e calcul
 
 Usamos conjuntos para comparar as contas cadastradas (`KA`) com as contas que enviaram transações (`KB`). Assim, conseguimos identificar contas cadastradas que não enviaram transferências e contas que enviaram sem estar no cadastro. Também conferimos a igualdade da diferença simétrica pedida no guia.
 
-### 3. Combinações, probabilidade e estatística
+### Etapa 3: Espaço Combinatório, Probabilidade Condicional e Estatística
 
 Usamos as transações que têm origem cadastrada, conforme confirmado pelo professor. Para cada uma delas, verificamos se o valor ultrapassa o limite da conta de origem.
 
@@ -112,7 +112,7 @@ Como complemento, repetimos a análise por canal, como PIX, TED e Boleto. Nessa 
 
 O professor informou que podemos desconsiderar o nome `codd_retro_idx` e focar nas estatísticas e na diferença absoluta entre média e mediana.
 
-### 4. Grafo de transferências
+### Etapa 4: Relações Binárias e Rastreamento em Grafos Direcionados
 
 O gerador define dez contas para investigação, de `CTA_1000` até `CTA_1009`. Montamos uma matriz em que as linhas representam as contas de origem e as colunas representam os destinos. O valor `1` indica que houve ao menos uma transferência entre as duas contas.
 
