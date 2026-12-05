@@ -97,7 +97,7 @@ def auditar_cadastro(contas, transacoes):
 def estatisticas(estrito):
     if estrito.empty:
         raise ValueError('Não há transações com remetente cadastrado para análise estatística.')
-    # O limite pertence ao remetente já associado pelo join.
+    # Comparamos o valor da transação com o limite da conta de origem.
     df = estrito.copy()
     df['Acima_Limite'] = df['valor'] > df['limite_diario']
     # Domínios declarados pelo gerador oficial, diferentes dos exemplos no guia.
