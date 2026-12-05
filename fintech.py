@@ -1,4 +1,4 @@
-"""Análise reproduzível das quatro etapas do projeto A3 da EQ07."""
+"""Funções usadas nas quatro etapas do projeto A3 da equipe 07."""
 from pathlib import Path
 from itertools import combinations
 import numpy as np
@@ -28,7 +28,7 @@ def carregar_dados(pasta='dados'):
         raise FileNotFoundError(f"Arquivos oficiais ausentes em {pasta}: {', '.join(faltantes)}. Execute o gerador oficial com a semente {SEMENTE}.")
     # IDs são textos, preservando zeros à esquerda e evitando comparação numérica.
     dados = {chave: pd.read_csv(pasta / nome, dtype={col: 'string' for col in ('id_conta', 'conta_origem', 'conta_destino', 'id_dispositivo', 'flag_seguranca_hex')}) for chave, nome in ARQUIVOS.items()}
-    # Validamos o contrato de entrada antes de executar qualquer análise.
+    # Confira se os arquivos têm as colunas necessárias antes de analisar.
     # Adaptamos os nomes oficiais do gerador aos nomes usados nas análises.
     dados['contas'] = dados['contas'].rename(columns={'limite_operacional': 'limite_diario'})
     dados['sessoes'] = dados['sessoes'].rename(columns={'id_device': 'id_dispositivo'})
@@ -83,7 +83,7 @@ def auditar_cadastro(contas, transacoes):
     # KA representa o cadastro; KB representa contas que enviaram transações.
     ka = set(contas['id_conta'].dropna())
     kb = set(transacoes['conta_origem'].dropna())
-    # Complemento de pertinência: origem ou destino fora do universo cadastrado.
+    # Marque as transações cuja origem ou destino não está no cadastro.
     origem_irregular = ~transacoes['conta_origem'].isin(ka)
     destino_irregular = ~transacoes['conta_destino'].isin(ka)
     irregulares = transacoes.loc[origem_irregular | destino_irregular].copy()
@@ -106,7 +106,7 @@ def estatisticas(estrito):
     for coluna, dominio in zip(nomes, dominios):
         if df[coluna].isna().any() or not df[coluna].isin(dominio).all():
             raise ValueError(f'{coluna} contém valores ausentes ou fora do domínio oficial.')
-    # O produto cartesiano inclui perfis que não apareceram nos dados.
+    # Monte todas as combinações possíveis, inclusive as que não apareceram.
     perfis = pd.MultiIndex.from_product(dominios, names=nomes)
     frequencias = df.groupby(nomes, observed=True).size().reindex(perfis, fill_value=0).rename('frequencia')
     # Normalização por linha estima P(alerta | faixa horária e tipo de conta).
@@ -154,13 +154,14 @@ def auditar_grafo(transacoes, contas_investigadas):
     # Também verificamos M sem laços antes de excluir pares recíprocos: a exclusão
     # pode ocultar um ciclo válido que compartilhe uma aresta com um par recíproco.
     diagonal_completa = np.diag(sem_lacos @ sem_lacos @ sem_lacos)
-    # A multiplicação matricial detecta os vértices; para recuperar as arestas,
-    # o broadcasting combina M[i,j], M[j,k] e M[k,i] sem três laços aninhados.
+    # A multiplicação de matrizes encontra as contas que participam de ciclos.
+    # Agora combinamos as três transferências para descobrir a ordem das contas,
+    # usando recursos do NumPy em vez de três laços um dentro do outro.
     caminhos_fechados = (sem_lacos[:, :, None] * sem_lacos[None, :, :]
                         * sem_lacos.T[:, None, :])
     # A diagonal foi zerada: cada caminho fechado de 3 saltos usa 3 contas distintas.
     trincas = np.argwhere(caminhos_fechados > 0)
-    # Convertemos as rotações equivalentes para uma única representação do ciclo.
+    # A → B → C → A e B → C → A → B são o mesmo ciclo: conte apenas uma vez.
     ciclos_indices = {min((i, j, k), (j, k, i), (k, i, j)) for i, j, k in trincas}
     ciclos = [tuple(vertices[i] for i in ciclo) for ciclo in sorted(ciclos_indices)]
     assert bool(ciclos) == bool((diagonal_completa > 0).any())
@@ -169,7 +170,7 @@ def auditar_grafo(transacoes, contas_investigadas):
 
 
 def plotar_grafo(matriz, reciprocos, ciclos):
-    # Cada vértice recebe cor conforme sua participação nas fraudes detectadas.
+    # Use cores diferentes para destacar contas que aparecem nos padrões encontrados.
     grafo = nx.from_pandas_adjacency(matriz, create_using=nx.DiGraph)
     em_ciclo = {v for ciclo in ciclos for v in ciclo}
     em_par = {v for par in reciprocos for v in par}
