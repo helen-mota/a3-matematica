@@ -1,5 +1,5 @@
 import pandas as pd
-from fintech import auditar_sessoes, auditar_cadastro, estatisticas, auditar_grafo
+from fintech import auditar_sessoes, auditar_cadastro, estatisticas, auditar_grafo, dispositivos_em_transacoes
 
 
 def test_bits_e_dispositivos():
@@ -25,7 +25,22 @@ def test_joins_conjuntos_e_estatistica():
 
 def test_grafo_ciclos_distintos_e_reciprocidade():
     tx = pd.DataFrame({'conta_origem': ['a', 'a', 'b', 'c', 'b'], 'conta_destino': ['a', 'b', 'c', 'a', 'a']})
-    matriz, auto, pares, ciclos, fechamento = auditar_grafo(tx, ['a', 'b', 'c', 'd'])
+    matriz, auto, pares, ciclos, assim, vertices_assim = auditar_grafo(tx, ['a', 'b', 'c', 'd'])
     assert matriz.shape == (4, 4) and auto == ['a']
     assert pares == [('a', 'b')]
-    assert ciclos == [('a', 'b', 'c')] and fechamento
+    assert ciclos == [('a', 'b', 'c')]
+    # O ciclo existe, mas a remoção de a↔b o oculta na matriz assimétrica.
+    assert not vertices_assim and not (assim.loc['a', 'b'] or assim.loc['b', 'a'])
+
+
+def test_vinculos_transacionais_contam_contas_distintas():
+    tx = pd.DataFrame({'id_dispositivo': ['x', 'x', 'x', 'y'], 'conta_origem': ['a', 'a', 'b', 'c']})
+    assert dispositivos_em_transacoes(tx).to_dict() == {'x': {'a', 'b'}}
+
+
+def test_ciclo_assimetrico_por_produto_matricial():
+    tx = pd.DataFrame({'conta_origem': ['a', 'b', 'c'], 'conta_destino': ['b', 'c', 'a']})
+    _, _, _, ciclos, assim, vertices = auditar_grafo(tx, ['a', 'b', 'c'])
+    assert ciclos == [('a', 'b', 'c')]
+    assert set(vertices) == {'a', 'b', 'c'}
+    assert ((assim.to_numpy() @ assim.to_numpy() @ assim.to_numpy()).diagonal() > 0).all()

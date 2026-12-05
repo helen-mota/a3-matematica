@@ -16,7 +16,7 @@ ARQUIVOS = {
 COLUNAS = {
     'contas': {'id_conta', 'tipo_conta', 'regiao', 'limite_diario'},
     'sessoes': {'id_conta', 'id_dispositivo', 'flag_seguranca_hex'},
-    'transacoes': {'id_tx', 'conta_origem', 'conta_destino', 'valor', 'faixa_horaria', 'alerta_sistema'},
+    'transacoes': {'id_tx', 'conta_origem', 'conta_destino', 'id_dispositivo', 'valor', 'faixa_horaria', 'alerta_sistema'},
 }
 
 
@@ -67,6 +67,13 @@ def auditar_sessoes(sessoes, config=CONFIG_COMPLIANCE):
     return resultado, suspeitos
 
 
+def dispositivos_em_transacoes(transacoes):
+    # Cada conjunto reúne origens distintas associadas ao aparelho em transferências.
+    # A tabela não registra logins: esta associação é um indício operacional.
+    vinculos = transacoes.groupby('id_dispositivo')['conta_origem'].agg(lambda contas: set(contas.dropna()))
+    return vinculos[vinculos.map(len).gt(1)].sort_index()
+
+
 def auditar_cadastro(contas, transacoes):
     if contas['id_conta'].isna().any() or contas['id_conta'].duplicated().any():
         raise ValueError('id_conta precisa ser único e não nulo no cadastro.')
@@ -107,8 +114,6 @@ def estatisticas(estrito):
     # A média pode ser afetada por valores extremos; a mediana é mais resistente.
     regioes = df.groupby('regiao')['valor'].agg(contagem='count', media='mean', mediana='median', desvio_padrao='std', maximo='max')
     regioes['distorcao'] = (regioes['media'] - regioes['mediana']).abs()
-    # O enunciado não fornece fórmula para este índice; não atribuímos uma fórmula inventada.
-    regioes['codd_retro_idx'] = np.nan
     return df, frequencias, probabilidades, regioes
 
 
@@ -124,15 +129,26 @@ def auditar_grafo(transacoes, contas_investigadas):
     # A diagonal detecta laços; combinações evitam contar pares recíprocos duas vezes.
     auto = [vertices[i] for i in np.flatnonzero(np.diag(m))]
     reciprocos = [(vertices[i], vertices[j]) for i, j in combinations(range(len(vertices)), 2) if m[i, j] and m[j, i]]
-    # Caminhos de três arestas fechados, com três vértices distintos; rotações são deduplicadas.
+    # M sem diagonal evita que autotransferências sejam confundidas com ciclos.
+    sem_lacos = m.copy()
+    np.fill_diagonal(sem_lacos, 0)
+    # Remova as duas direções de pares recíprocos, como sugerido pelo professor.
+    assim = sem_lacos * (1 - sem_lacos.T)
+    # A diagonal de M³ conta caminhos fechados de três arestas por vértice.
+    diagonal_assim = np.diag(assim @ assim @ assim)
+    vertices_assim = [vertices[i] for i in np.flatnonzero(diagonal_assim > 0)]
+    # Também verificamos M sem laços antes de excluir pares recíprocos: a exclusão
+    # pode ocultar um ciclo válido que compartilhe uma aresta com um par recíproco.
+    diagonal_completa = np.diag(sem_lacos @ sem_lacos @ sem_lacos)
+    # Recuperamos as contas e as arestas de cada ciclo, eliminando rotações iguais.
     ciclos = set()
     for i, j, k in ((i, j, k) for i in range(len(vertices)) for j in range(len(vertices)) for k in range(len(vertices)) if len({i, j, k}) == 3):
-        if m[i, j] and m[j, k] and m[k, i]:
-            rotacoes = [(i, j, k), (j, k, i), (k, i, j)]
-            ciclos.add(min(rotacoes))
+        if sem_lacos[i, j] and sem_lacos[j, k] and sem_lacos[k, i]:
+            ciclos.add(min((i, j, k), (j, k, i), (k, i, j)))
     ciclos = [tuple(vertices[i] for i in ciclo) for ciclo in sorted(ciclos)]
-    fechamento_tc = bool(ciclos)  # Fechamento A → B → C → A; o guia não define outro critério.
-    return matriz, auto, reciprocos, ciclos, fechamento_tc
+    assert bool(ciclos) == bool((diagonal_completa > 0).any())
+    matriz_assim = pd.DataFrame(assim, index=vertices, columns=vertices)
+    return matriz, auto, reciprocos, ciclos, matriz_assim, vertices_assim
 
 
 def plotar_grafo(matriz, reciprocos, ciclos):
