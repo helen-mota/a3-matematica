@@ -117,6 +117,20 @@ def estatisticas(estrito):
     return df, frequencias, probabilidades, regioes
 
 
+def estatisticas_por_canal(validas):
+    """Complementa a análise regional com distribuição e distorção por canal."""
+    # Agrupamos somente transações com origem cadastrada, como na etapa 3.
+    canais = validas.groupby('canal')['valor'].agg(
+        contagem='count', media='mean', mediana='median',
+        desvio_padrao='std', maximo='max')
+    canais['distorcao'] = (canais['media'] - canais['mediana']).abs()
+    # Uma mediana zero impossibilita a razão: nesse caso o resultado fica ausente.
+    canais['diferenca_percentual'] = (
+        canais['media'].div(canais['mediana'].replace(0, np.nan)) - 1
+    ) * 100
+    return canais
+
+
 def auditar_grafo(transacoes, contas_investigadas):
     # Mantemos a ordem informada e removemos identificadores repetidos.
     vertices = list(dict.fromkeys(str(v) for v in contas_investigadas))
@@ -140,12 +154,15 @@ def auditar_grafo(transacoes, contas_investigadas):
     # Também verificamos M sem laços antes de excluir pares recíprocos: a exclusão
     # pode ocultar um ciclo válido que compartilhe uma aresta com um par recíproco.
     diagonal_completa = np.diag(sem_lacos @ sem_lacos @ sem_lacos)
-    # Recuperamos as contas e as arestas de cada ciclo, eliminando rotações iguais.
-    ciclos = set()
-    for i, j, k in ((i, j, k) for i in range(len(vertices)) for j in range(len(vertices)) for k in range(len(vertices)) if len({i, j, k}) == 3):
-        if sem_lacos[i, j] and sem_lacos[j, k] and sem_lacos[k, i]:
-            ciclos.add(min((i, j, k), (j, k, i), (k, i, j)))
-    ciclos = [tuple(vertices[i] for i in ciclo) for ciclo in sorted(ciclos)]
+    # A multiplicação matricial detecta os vértices; para recuperar as arestas,
+    # o broadcasting combina M[i,j], M[j,k] e M[k,i] sem três laços aninhados.
+    caminhos_fechados = (sem_lacos[:, :, None] * sem_lacos[None, :, :]
+                        * sem_lacos.T[:, None, :])
+    # A diagonal foi zerada: cada caminho fechado de 3 saltos usa 3 contas distintas.
+    trincas = np.argwhere(caminhos_fechados > 0)
+    # Convertemos as rotações equivalentes para uma única representação do ciclo.
+    ciclos_indices = {min((i, j, k), (j, k, i), (k, i, j)) for i, j, k in trincas}
+    ciclos = [tuple(vertices[i] for i in ciclo) for ciclo in sorted(ciclos_indices)]
     assert bool(ciclos) == bool((diagonal_completa > 0).any())
     matriz_assim = pd.DataFrame(assim, index=vertices, columns=vertices)
     return matriz, auto, reciprocos, ciclos, matriz_assim, vertices_assim

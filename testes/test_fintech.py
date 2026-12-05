@@ -1,5 +1,5 @@
 import pandas as pd
-from fintech import auditar_sessoes, auditar_cadastro, estatisticas, auditar_grafo, dispositivos_em_transacoes
+from fintech import auditar_sessoes, auditar_cadastro, estatisticas, estatisticas_por_canal, auditar_grafo, dispositivos_em_transacoes
 
 
 def test_bits_e_dispositivos():
@@ -44,3 +44,11 @@ def test_ciclo_assimetrico_por_produto_matricial():
     assert ciclos == [('a', 'b', 'c')]
     assert set(vertices) == {'a', 'b', 'c'}
     assert ((assim.to_numpy() @ assim.to_numpy() @ assim.to_numpy()).diagonal() > 0).all()
+
+
+def test_estatisticas_por_canal_e_mediana_zero():
+    validas = pd.DataFrame({'canal': ['PIX', 'PIX', 'PIX', 'TED'], 'valor': [1, 2, 9, 0]})
+    canais = estatisticas_por_canal(validas)
+    assert canais.loc['PIX', 'distorcao'] == 2
+    assert canais.loc['PIX', 'diferenca_percentual'] == 100
+    assert pd.isna(canais.loc['TED', 'diferenca_percentual'])
