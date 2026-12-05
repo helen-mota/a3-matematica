@@ -10,7 +10,7 @@ Os dados foram criados com o gerador disponibilizado pelo professor. Cada equipe
 - **Configuração de referência:** `0xEA` (byte completo) e `0x0A` (quatro bits finais)
 - **Tecnologias:** Python, Pandas, NumPy, NetworkX, Matplotlib e Jupyter Notebook
 
-## O que tem no projeto
+## Arquivos do projeto
 
 | Arquivo ou pasta | Para que serve |
 | --- | --- |
