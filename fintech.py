@@ -28,7 +28,7 @@ def carregar_dados(pasta='dados'):
         raise FileNotFoundError(f"Arquivos oficiais ausentes em {pasta}: {', '.join(faltantes)}. Execute o gerador oficial com a semente {SEMENTE}.")
     # IDs são textos, preservando zeros à esquerda e evitando comparação numérica.
     dados = {chave: pd.read_csv(pasta / nome, dtype={col: 'string' for col in ('id_conta', 'id_conta_origem', 'id_conta_destino', 'id_device', 'flag_seguranca_hex')}) for chave, nome in ARQUIVOS.items()}
-    # Confira se os arquivos têm as colunas necessárias antes de analisar.
+    # Confere se os arquivos têm as colunas necessárias antes da análise.
     # Adaptamos os nomes oficiais do gerador aos nomes usados nas análises.
     dados['contas'] = dados['contas'].rename(columns={'limite_operacional': 'limite_diario'})
     dados['sessoes'] = dados['sessoes'].rename(columns={'id_device': 'id_dispositivo'})
@@ -83,7 +83,7 @@ def auditar_cadastro(contas, transacoes):
     # KA representa o cadastro; KB representa contas que enviaram transações.
     ka = set(contas['id_conta'].dropna())
     kb = set(transacoes['conta_origem'].dropna())
-    # Marque as transações cuja origem ou destino não está no cadastro.
+    # Identifica as transações cuja origem ou destino não está no cadastro.
     origem_irregular = ~transacoes['conta_origem'].isin(ka)
     destino_irregular = ~transacoes['conta_destino'].isin(ka)
     irregulares = transacoes.loc[origem_irregular | destino_irregular].copy()
@@ -106,7 +106,7 @@ def estatisticas(estrito):
     for coluna, dominio in zip(nomes, dominios):
         if df[coluna].isna().any() or not df[coluna].isin(dominio).all():
             raise ValueError(f'{coluna} contém valores ausentes ou fora do domínio oficial.')
-    # Monte todas as combinações possíveis, inclusive as que não apareceram.
+    # Monta todas as combinações possíveis, inclusive as que não apareceram.
     perfis = pd.MultiIndex.from_product(dominios, names=nomes)
     frequencias = df.groupby(nomes, observed=True).size().reindex(perfis, fill_value=0).rename('frequencia')
     # Normalização por linha estima P(alerta | faixa horária e tipo de conta).
@@ -146,7 +146,7 @@ def auditar_grafo(transacoes, contas_investigadas):
     # M sem diagonal evita que autotransferências sejam confundidas com ciclos.
     sem_lacos = m.copy()
     np.fill_diagonal(sem_lacos, 0)
-    # Remova as duas direções de pares recíprocos, como sugerido pelo professor.
+    # Remove as duas direções dos pares recíprocos, como sugerido pelo professor.
     assim = sem_lacos * (1 - sem_lacos.T)
     # A diagonal de M³ conta caminhos fechados de três arestas por vértice.
     diagonal_assim = np.diag(assim @ assim @ assim)
@@ -161,7 +161,7 @@ def auditar_grafo(transacoes, contas_investigadas):
                         * sem_lacos.T[:, None, :])
     # A diagonal foi zerada: cada caminho fechado de 3 saltos usa 3 contas distintas.
     trincas = np.argwhere(caminhos_fechados > 0)
-    # A → B → C → A e B → C → A → B são o mesmo ciclo: conte apenas uma vez.
+    # A → B → C → A e B → C → A → B são o mesmo ciclo, contado apenas uma vez.
     ciclos_indices = {min((i, j, k), (j, k, i), (k, i, j)) for i, j, k in trincas}
     ciclos = [tuple(vertices[i] for i in ciclo) for ciclo in sorted(ciclos_indices)]
     assert bool(ciclos) == bool((diagonal_completa > 0).any())
@@ -170,7 +170,7 @@ def auditar_grafo(transacoes, contas_investigadas):
 
 
 def plotar_grafo(matriz, reciprocos, ciclos):
-    # Use cores diferentes para destacar contas que aparecem nos padrões encontrados.
+    # Usa cores diferentes para destacar as contas nos padrões encontrados.
     grafo = nx.from_pandas_adjacency(matriz, create_using=nx.DiGraph)
     em_ciclo = {v for ciclo in ciclos for v in ciclo}
     em_par = {v for par in reciprocos for v in par}
