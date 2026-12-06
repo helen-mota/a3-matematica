@@ -17,10 +17,6 @@ Os dados foram criados com o gerador disponibilizado pelo professor. Cada equipe
 | `projeto_a3_fintech.ipynb` | Notebook com as explicações, os cálculos, as tabelas e o grafo. É o melhor lugar para começar. |
 | `fintech.py` | Funções usadas pelo notebook, com comentários sobre as operações. |
 | `dados/` | Os três arquivos CSV gerados para a equipe. |
-| `gerador_fintech.ipynb` | Gerador original fornecido pelo professor. |
-| `gerador_fintech.py` | Código do gerador extraído do notebook para facilitar a execução pelo terminal. |
-| `testes/` | Exemplos pequenos usados para conferir partes importantes do código. |
-| `requirements.txt` | Lista das bibliotecas necessárias. |
 
 Os CSVs são `contas_clientes.csv`, com as contas cadastradas; `dispositivos_autenticados.csv`, com os aparelhos e seus dados de segurança; e `transacoes_financeiras.csv`, com as transferências.
 
@@ -47,7 +43,7 @@ py -m venv .venv
 **2. Instale as bibliotecas e abra o Jupyter**
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install "pandas>=2.0,<4" "numpy>=1.24,<3" "matplotlib>=3.7,<4" "networkx>=3.0,<4" "jupyterlab>=4,<5"
 jupyter lab
 ```
 
@@ -55,26 +51,9 @@ jupyter lab
 
 No Jupyter, abra `projeto_a3_fintech.ipynb` e execute as células em ordem, de cima para baixo. Os resultados aparecem abaixo de cada célula. O notebook já tem as contas investigadas configuradas de acordo com o gerador.
 
-**4. Execute os testes, se quiser conferir o código**
+### Sobre os dados gerados
 
-Com o ambiente virtual ativado e no diretório do projeto:
-
-```bash
-python -m pytest -q
-```
-
-Os testes usam exemplos pequenos, criados para verificar os cálculos. Os resultados do trabalho vêm dos CSVs oficiais da equipe.
-
-### Como gerar os CSVs novamente
-
-Não é necessário gerar os arquivos para executar o projeto, pois eles já estão em `dados/`. Se precisar recriá-los, com o ambiente virtual ativado, entre nessa pasta e execute o gerador usando `EQ07`:
-
-```bash
-cd dados
-python ../gerador_fintech.py EQ07
-```
-
-O gerador grava os CSVs na pasta em que o comando é executado e pode substituir arquivos com os mesmos nomes. Ao terminar, confira se a semente exibida é `4050472170` e se a configuração de quatro bits é `0x0A`. Para voltar à pasta do projeto, use `cd ..`.
+Os três CSVs já estão incluídos no projeto e foram gerados com a semente `4050472170`. Para recriá-los, é necessário usar o gerador disponibilizado pelo professor e informar `EQ07` ou a semente da equipe. Confira se a configuração de quatro bits exibida é `0x0A`. O gerador grava os arquivos na pasta em que é executado e pode substituir CSVs com os mesmos nomes.
 
 ## Como o trabalho foi dividido
 
@@ -154,5 +133,5 @@ O gerador não informa nome de titular nem identificador de sessão. Por isso, t
 ## Materiais usados
 
 - CHAVES, Ciro. *Guia do Projeto A3 - FinTech Analytics*. Centro Universitário FG (UNIFG), Matemática Computacional Aplicada, 2026.2. Material disponibilizado pelo professor.
-- Gerador de dados disponibilizado pelo professor, em `gerador_fintech.ipynb`. Os CSVs deste projeto foram gerados para a EQ07 com a semente informada acima.
+- Gerador de dados disponibilizado pelo professor. Os CSVs deste projeto foram gerados para a EQ07 com a semente informada acima.
 - Esclarecimentos do professor sobre os 96 perfis, a análise de dispositivos, o uso do cadastro de origem e a dispensa das nomenclaturas `codd_retro_idx` e `fechamento_tc`. As decisões adotadas estão descritas nas respectivas etapas.

@@ -1,5 +1,0 @@
-# Arquivos locais que não precisam ir para o repositório.
-.venv/
-__pycache__/
-.pytest_cache/
-.ipynb_checkpoints/

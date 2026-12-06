@@ -1,7 +1,0 @@
-# Bibliotecas usadas no projeto A3.
-pandas>=2.0,<4
-numpy>=1.24,<3
-matplotlib>=3.7,<4
-networkx>=3.0,<4
-jupyterlab>=4,<5
-pytest>=7,<10
