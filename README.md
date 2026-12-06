@@ -150,3 +150,9 @@ As tabelas completas e os detalhes dos cálculos estão no notebook. Esses resul
 Alguns nomes de arquivos e colunas do gerador são diferentes dos nomes apresentados no guia. Por exemplo, o gerador usa `dispositivos_autenticados.csv`, `id_device`, `limite_operacional` e `alerta_fraude`. Na leitura, o projeto adapta os nomes necessários para as funções, sem alterar os arquivos CSV originais.
 
 O gerador não informa nome de titular nem identificador de sessão. Por isso, tratamos os registros de dispositivos como cadastro e usamos as transações como uma fonte separada para a análise dos aparelhos, seguindo a orientação do professor.
+
+## Materiais usados
+
+- CHAVES, Ciro. *Guia do Projeto A3 - FinTech Analytics*. Centro Universitário FG (UNIFG), Matemática Computacional Aplicada, 2026.2. Material disponibilizado pelo professor.
+- Gerador de dados disponibilizado pelo professor, em `gerador_fintech.ipynb`. Os CSVs deste projeto foram gerados para a EQ07 com a semente informada acima.
+- Esclarecimentos do professor sobre os 96 perfis, a análise de dispositivos, o uso do cadastro de origem e a dispensa das nomenclaturas `codd_retro_idx` e `fechamento_tc`. As decisões adotadas estão descritas nas respectivas etapas.
